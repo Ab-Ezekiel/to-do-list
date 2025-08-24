@@ -1,0 +1,15 @@
+{% extends 'base/master.html' %}
+
+{% block title %}Sign Up Page{% endblock %}
+
+{% block content %}
+    <h3>Sign Up</h3>
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">Save Changes</button>
+       
+    </form>
+    <p>Already have an account? <a href="{% url 'to_do_app:login' %}">Login</a></p>
+    
+{% endblock %}

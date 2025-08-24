@@ -1,0 +1,126 @@
+{% extends 'base/master.html' %}
+
+{% block title %}All Tasks{% endblock %}
+
+{% block content %}
+    {% if user.is_authenticated %}
+        <h4> Welcome, {{ user.username }}!</h4>
+    {% endif %}
+    <form method="POST">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit" class="btn btn-primary">Add New Task</button>
+    </form>
+
+    <form method="get" class="mb-3" style="margin-bottom: 1rem;">
+        <select name="sort_by" class="form-control" style="display: inline-block; width: 150px;">
+            <option value="">-- Sort by --</option>
+            <option value="newest" {% if selected_sort_by == 'newest' %}selected{% endif %}>Newest</option>
+            <option value="oldest" {% if selected_sort_by == 'oldest' %}selected{% endif %}>Oldest</option>
+            <option value="high - low" {% if selected_sort_by == 'high - low' %}selected{% endif %}>High to Low</option>
+            <option value="low - high" {% if selected_sort_by == 'low - high' %}selected{% endif %}>Low to High</option>
+        </select>
+
+        <select name="category" class="form-control" style="display: inline-block; width: 150px;">
+            <option value="">All Categories</option>
+            {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if cat.id|stringformat:"s" == selected_category %}selected{% endif %}>{{ cat.name }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="status" class="form-control" style="display: inline-block; width: 150px;">
+            <option value="">All Tasks</option>
+            <option value="pending" {% if selected_status == 'pending' %}selected{% endif %}>Pending</option>
+            <option value="completed" {% if selected_status == 'completed' %}selected{% endif %}>Completed</option>
+        </select>
+
+        <select name="priority" class="form-control" style="display: inline-block; width: 150px;">
+            <option value="">Priorities</option>
+            <option value="L" {% if selected_priority == 'L' %}selected{% endif %}>Low</option>
+            <option value="M" {% if selected_priority == 'M' %}selected{% endif %}>Medium</option>
+            <option value="H" {% if selected_priority == 'H' %}selected{% endif %}>High</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{% url 'to_do_app:task_list' %}" class="btn btn-secondary">Clear</a>
+    </form>
+
+    <form method="get" class="d-flex mb-3">
+        <input type="text" name="search" class="form-control me-2"
+            placeholder="Search tasks..." value="{{ search_query }}">
+        <button type="submit" class="btn btn-primary">Search</button>
+    </form>
+
+    <ul class="list-group mt-4">
+        {% for task in page_obj %}
+            <li class="list-group-item">
+                <strong>{{ task.title }}</strong><br>
+                {% if task.priority %}
+                    {% if task.priority == 'H' %}
+                        <span class="badge bg-danger">🔴 High</span><br>
+                    {% elif task.priority == 'M' %}
+                        <span class="badge bg-warning text-dark">🟡 Medium</span><br>
+                    {% elif task.priority == 'L' %}
+                        <span class="badge bg-success">🟢 Low</span><br>
+                    {% endif %}
+                {% endif %}
+
+                {% if task.category %}
+                    <span class="badge bg-info">{{ task.category.name }}</span><br>
+                {% endif %}
+                
+                {% if task.description %}
+                    <em>{{ task.description }}</em><br>
+                {% endif %}
+
+                {% if task.due_date %}
+                    <small>Due: {{ task.due_date|date:"M d, Y - H:i" }}</small><br>
+
+                    {% if task.is_overdue %}
+                        <span class="text-danger fw-bold">⚠️ Overdue!</span><br>
+                    {% elif task.is_due_soon %}
+                        <span class="text-warning fw-bold">⏰ Due in 1 hour!</span><br>
+                    {% elif task.is_due_today %}
+                        <span class="text-success">📅 Due Today</span><br>
+                    {% endif %}
+
+                {% endif %}
+
+                {% if task.completed %}
+                    <span class="badge bg-success">Completed</span><br>
+                {% endif %}
+
+                <a href="{% url 'to_do_app:task-complete' task.id %}" class="btn btn-sm btn-outline-success">Toggle Complete</a>
+                <a href="{% url 'to_do_app:task-delete' task.id %}" class="btn btn-sm btn-outline-danger">Delete</a>
+                <a href="{% url 'to_do_app:task-edit' task.id %}" class="btn btn-sm btn-outline-warning">Edit</a>
+            </li>
+        {% empty %}
+            <li class="list-group-item">No tasks match the current filters.</li>
+        {% endfor %}
+    </ul>
+
+    <div class="mt-4">
+        <nav area-label="Task pagination">
+            <ul class="pagination">
+                {% if page_obj.has_previous %}
+                    <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %} {% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_status %}status={{ selected_status }}&{% endif %}{% if selected_priority %}priority={{ selected_priority }}&{% endif %}{% if selected_sort_by %}sort_by={{ selected_sort_by }}&{% endif %}page={{ page_obj.previous_page_number }}">Previous</a>
+
+                {% endif %}
+                <li class="page-item disabled"><span class="page-link">
+                    Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                </span></li>
+
+                {% if page_obj.has_next %}
+                    <a class="page-link" href="?{% if search_query %}search={{ search_query }}&{% endif %} {% if selected_category %}category={{ selected_category }}&{% endif %}{% if selected_status %}status={{ selected_status }}&{% endif %}{% if selected_priority %}priority={{ selected_priority }}&{% endif %}{% if selected_sort_by %}sort_by={{ selected_sort_by }}&{% endif %}page={{ page_obj.next_page_number }}">Next</a>
+
+                {% endif %}
+
+            </ul>
+
+        </nav>
+
+    </div>
+    <a href={% url 'to_do_app:login'%} >Logout</a>
+
+{% endblock %}
+
